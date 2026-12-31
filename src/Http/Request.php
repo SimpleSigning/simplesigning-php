@@ -12,7 +12,7 @@ final class Request
         public readonly string $method,
         public readonly string $url,
         #[\SensitiveParameter] public readonly array $headers,
-        public readonly ?string $body,
+        #[\SensitiveParameter] public readonly ?string $body,
         public readonly float $connectTimeout,
         public readonly float $timeout,
     ) {}

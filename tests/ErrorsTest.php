@@ -11,6 +11,7 @@ use SimpleSigning\Exception\ApiException;
 use SimpleSigning\Exception\AuthenticationException;
 use SimpleSigning\Exception\BadRequestException;
 use SimpleSigning\Exception\ConflictException;
+use SimpleSigning\Exception\ConnectionException;
 use SimpleSigning\Exception\NotFoundException;
 use SimpleSigning\Exception\PermissionException;
 use SimpleSigning\Exception\RateLimitException;
@@ -53,6 +54,63 @@ final class ErrorsTest extends ClientTestCase
             429 => [429, RateLimitException::class],
             500 => [500, ServerException::class],
             503 => [503, ServerException::class],
+        ];
+    }
+
+    /** PHP keeps the arguments of the calls in an exception unless its settings say otherwise, and error reporters send them. */
+    #[DataProvider('callsWithSomethingPrivate')]
+    public function test_a_trace_holds_nothing_you_sent(callable $call): void
+    {
+        $before = ini_set('zend.exception_ignore_args', '0');
+        try {
+            $this->api->drops();
+            $call($this->client(retry: false));
+            $this->fail('It should have thrown.');
+        } catch (ConnectionException $e) {
+            $sent = 0;
+            foreach ($e->getTrace() as $step) {
+                if (str_starts_with($step['class'] ?? '', 'SimpleSigning\\Client') || str_starts_with($step['class'] ?? '', 'SimpleSigning\\Api')) {
+                    $sent++;
+                    $this->assertStringNotContainsString('private', (string) json_encode($step['args'] ?? [], JSON_PARTIAL_OUTPUT_ON_ERROR), $step['function']);
+                }
+            }
+            $this->assertGreaterThan(1, $sent);
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $before);
+        }
+    }
+
+    public function test_neither_does_one_about_what_cannot_be_sent(): void
+    {
+        $before = ini_set('zend.exception_ignore_args', '0');
+        try {
+            Client::json(['title' => 'private', 'message' => "\xB1"]);
+            $this->fail('It should have thrown.');
+        } catch (InvalidArgumentException $e) {
+            $this->assertStringContainsString('UTF-8', $e->getMessage());
+            foreach ($e->getTrace() as $step) {
+                $this->assertStringNotContainsString('private', print_r($step['function'] === 'json' ? $step['args'] : [], true));
+            }
+            $this->assertNull($e->getPrevious());
+        } finally {
+            ini_set('zend.exception_ignore_args', (string) $before);
+        }
+    }
+
+    /** @return array<string, array{callable(Client): mixed}> */
+    public static function callsWithSomethingPrivate(): array
+    {
+        $request = Answers::toSend();
+        $request['title'] = 'private';
+
+        return [
+            'send' => [fn (Client $c) => $c->requests->send($request, 'key')],
+            'send its JSON' => [fn (Client $c) => $c->requests->send((string) json_encode($request), 'key')],
+            'void' => [fn (Client $c) => $c->requests->void(Answers::REQUEST, 'private')],
+            'sign' => [fn (Client $c) => $c->requests->simulateSigning(Answers::REQUEST, Answers::RECIPIENT, signature: 'private', values: ['a' => 'private'])],
+            'decline' => [fn (Client $c) => $c->requests->simulateDecline(Answers::REQUEST, Answers::RECIPIENT, 'private')],
+            'upload' => [fn (Client $c) => $c->documents->uploadContents('%PDF-private', 'a.pdf')],
+            'any call' => [fn (Client $c) => $c->call('POST', '/v1/webhook-endpoints', body: ['url' => 'https://private.example', 'events' => ['request.completed']])],
         ];
     }
 

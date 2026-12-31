@@ -29,7 +29,7 @@ final class Documents
     }
 
     /** Uploads a PDF you have in memory. */
-    public function uploadContents(string $contents, string $filename, ?string $name = null): Document
+    public function uploadContents(#[\SensitiveParameter] string $contents, string $filename, ?string $name = null): Document
     {
         do {
             $boundary = 'simplesigning-'.bin2hex(random_bytes(16));

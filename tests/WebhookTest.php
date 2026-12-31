@@ -65,10 +65,29 @@ final class WebhookTest extends TestCase
         }
     }
 
-    public function test_a_blank_secret_is_never_taken(): void
+    public function test_your_side_can_take_both_secrets_too(): void
+    {
+        foreach (['whsec_new', self::SECRET] as $secret) {
+            $header = Webhook::sign(self::BODY, $secret, self::AT);
+            $this->assertSame(42, Webhook::event(self::BODY, $header, ['whsec_new', self::SECRET], now: self::AT)->sequence);
+        }
+
+        $this->expectException(WebhookVerificationException::class);
+        Webhook::event(self::BODY, Webhook::sign(self::BODY, 'whsec_other', self::AT), ['whsec_new', self::SECRET], now: self::AT);
+    }
+
+    /** @param string|list<string> $secret */
+    #[DataProvider('blankSecrets')]
+    public function test_a_blank_secret_is_never_taken(string|array $secret): void
     {
         $this->expectException(InvalidArgumentException::class);
-        Webhook::event(self::BODY, Webhook::sign(self::BODY, '', self::AT), '', now: self::AT);
+        Webhook::event(self::BODY, Webhook::sign(self::BODY, '', self::AT), $secret, now: self::AT);
+    }
+
+    /** @return array<string, array{string|list<string>}> */
+    public static function blankSecrets(): array
+    {
+        return ['blank' => [''], 'one of two' => [[self::SECRET, '']], 'none' => [[]]];
     }
 
     public function test_a_test_event_has_no_request(): void

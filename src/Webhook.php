@@ -23,25 +23,28 @@ final class Webhook
      *
      * @param  string  $payload  the raw body, exactly as it arrived: `file_get_contents('php://input')`
      * @param  string|null  $header  the `Simple-Signing-Signature` header
-     * @param  string  $secret  the endpoint's secret, `whsec_…`, or the request's own `callback_secret`
+     * @param  string|list<string>  $secret  the endpoint's secret, `whsec_…`, or the request's own `callback_secret`; both of an endpoint's while you change it
      * @param  int|null  $now  the time to compare with, for your tests
      *
      * @throws WebhookVerificationException
      */
-    public static function event(string $payload, ?string $header, #[\SensitiveParameter] string $secret, int $tolerance = self::TOLERANCE, ?int $now = null): Event
+    public static function event(#[\SensitiveParameter] string $payload, ?string $header, #[\SensitiveParameter] string|array $secret, int $tolerance = self::TOLERANCE, ?int $now = null): Event
     {
-        if ($secret === '') {
+        $secrets = (array) $secret;
+        if ($secrets === [] || in_array('', $secrets, true)) {
             // Anyone can sign with a blank secret.
             throw new InvalidArgumentException('The webhook secret is blank.');
         }
         if (! preg_match('/^t=(\d{1,12})((?:,v1=[0-9a-f]{64})+)$/D', (string) $header, $m)) {
             throw new WebhookVerificationException('The webhook has no signature that can be read.');
         }
-        $expected = hash_hmac('sha256', "{$m[1]}.{$payload}", $secret);
         $matches = false;
-        // Two of them while the secret is being changed: either may be the one this secret made.
-        foreach (explode(',v1=', substr($m[2], 4)) as $signature) {
-            $matches = hash_equals($expected, $signature) || $matches;
+        foreach ($secrets as $one) {
+            $expected = hash_hmac('sha256', "{$m[1]}.{$payload}", $one);
+            // Two of them while the secret is being changed: either may be the one this secret made.
+            foreach (explode(',v1=', substr($m[2], 4)) as $signature) {
+                $matches = hash_equals($expected, $signature) || $matches;
+            }
         }
         if (! $matches) {
             throw new WebhookVerificationException("The webhook's signature doesn't match.");
@@ -60,7 +63,7 @@ final class Webhook
     }
 
     /** The header for a body, as Simple Signing makes it: to test your own receiver. */
-    public static function sign(string $payload, #[\SensitiveParameter] string $secret, ?int $at = null): string
+    public static function sign(#[\SensitiveParameter] string $payload, #[\SensitiveParameter] string $secret, ?int $at = null): string
     {
         $at ??= time();
 

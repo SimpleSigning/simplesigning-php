@@ -8,7 +8,7 @@ use SimpleSigning\Exception\ConnectionException;
 
 final class CurlTransport implements Transport
 {
-    public function send(Request $request): Response
+    public function send(#[\SensitiveParameter] Request $request): Response
     {
         $headers = [];
         $curl = curl_init();

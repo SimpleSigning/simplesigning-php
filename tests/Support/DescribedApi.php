@@ -24,7 +24,7 @@ final class DescribedApi implements Transport
     /** @var list<string> the operationIds that were called */
     public static array $operations = [];
 
-    /** @var list<Response|ConnectionException> */
+    /** @var list<Response|null> null is no answer */
     private array $answers = [];
 
     public function __construct(private readonly OpenApi $api = new OpenApi) {}
@@ -39,7 +39,7 @@ final class DescribedApi implements Transport
 
     public function drops(): self
     {
-        $this->answers[] = new ConnectionException('Simple Signing could not be reached: made up');
+        $this->answers[] = null;
 
         return $this;
     }
@@ -57,10 +57,10 @@ final class DescribedApi implements Transport
         $this->checkParameters($call, $operation['parameters'], $query, $request->headers);
         $this->checkBody($call, $operation, $request);
 
+        Assert::assertNotSame([], $this->answers, "{$call}: no answer was lined up for it");
         $answer = array_shift($this->answers);
-        Assert::assertNotNull($answer, "{$call}: no answer was lined up for it");
-        if ($answer instanceof ConnectionException) {
-            throw $answer;
+        if ($answer === null) {
+            throw new ConnectionException('Simple Signing could not be reached: made up');
         }
         $this->checkAnswer($call, $operation, $answer);
 

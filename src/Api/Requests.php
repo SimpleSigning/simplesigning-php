@@ -31,7 +31,7 @@ final class Requests
      *
      * @param  array<string, mixed>|string  $request  as the API's guide shows it, or its JSON
      */
-    public function send(array|string $request, ?string $idempotencyKey = null): SentRequest
+    public function send(#[\SensitiveParameter] array|string $request, ?string $idempotencyKey = null): SentRequest
     {
         $key = $idempotencyKey ?? 'php-'.bin2hex(random_bytes(16));
         if ($key === '' || strlen($key) > 255 || preg_match('/[\x00-\x1f\x7f]/', $key)) {
@@ -94,7 +94,7 @@ final class Requests
      *
      * @throws ConflictException when it had ended already: `completed`, `declined`, `expired` or `voided`
      */
-    public function void(string $id, string $reason): SigningRequest
+    public function void(string $id, #[\SensitiveParameter] string $reason): SigningRequest
     {
         return new SigningRequest($this->client->call('POST', $this->path($id, 'void'), body: ['reason' => $reason]));
     }
@@ -149,7 +149,7 @@ final class Requests
      *
      * @param  array<string, mixed>  $values  the answers to their own boxes, by the box's id
      */
-    public function simulateSigning(string $id, string $recipientId, string $signature, array $values = []): SigningRequest
+    public function simulateSigning(string $id, string $recipientId, #[\SensitiveParameter] string $signature, #[\SensitiveParameter] array $values = []): SigningRequest
     {
         return $this->simulate($id, $recipientId, [
             'action' => 'sign',
@@ -159,13 +159,13 @@ final class Requests
     }
 
     /** Declines for a recipient, in the sandbox alone. */
-    public function simulateDecline(string $id, string $recipientId, string $reason): SigningRequest
+    public function simulateDecline(string $id, string $recipientId, #[\SensitiveParameter] string $reason): SigningRequest
     {
         return $this->simulate($id, $recipientId, ['action' => 'decline', 'reason' => $reason]);
     }
 
     /** @param array<string, mixed> $body */
-    private function simulate(string $id, string $recipientId, array $body): SigningRequest
+    private function simulate(string $id, string $recipientId, #[\SensitiveParameter] array $body): SigningRequest
     {
         return new SigningRequest($this->client->call(
             'POST',

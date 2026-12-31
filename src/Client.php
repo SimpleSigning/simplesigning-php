@@ -91,7 +91,7 @@ final class Client
      * @param  array<string, mixed>|null  $body  sent as JSON
      * @return array<mixed> the answer, empty for a 204
      */
-    public function call(string $method, string $path, array $query = [], ?array $body = null, bool $repeatable = false): array
+    public function call(string $method, string $path, array $query = [], #[\SensitiveParameter] ?array $body = null, bool $repeatable = false): array
     {
         $response = $this->send(
             $method,
@@ -114,7 +114,7 @@ final class Client
      * @throws ApiException
      * @throws ConnectionException
      */
-    public function send(string $method, string $path, array $query = [], ?string $body = null, array $headers = [], bool $repeatable = false): Response
+    public function send(string $method, string $path, array $query = [], #[\SensitiveParameter] ?string $body = null, array $headers = [], bool $repeatable = false): Response
     {
         $query = array_map(
             fn ($value) => is_bool($value) ? ($value ? 'true' : 'false') : $value,
@@ -172,7 +172,7 @@ final class Client
     }
 
     /** @internal @param array<mixed> $body */
-    public static function json(array $body): string
+    public static function json(#[\SensitiveParameter] array $body): string
     {
         // PHP writes an empty array as a list; these are objects whether or not they hold anything.
         foreach (['values', 'value_images', 'metadata', 'defaults', 'reminders', 'redirect_urls'] as $object) {
@@ -181,7 +181,10 @@ final class Client
             }
         }
 
-        return json_encode((object) $body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $json = json_encode((object) $body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        // Not JSON_THROW_ON_ERROR: that exception's trace holds the whole body.
+        return $json !== false ? $json : throw new InvalidArgumentException("What you gave can't be sent as JSON: ".json_last_error_msg());
     }
 
     /** @internal An id in a path. A blank one would name another call. */
