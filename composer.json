@@ -1,0 +1,30 @@
+{
+    "name": "simplesigning/simplesigning-php",
+    "description": "Send PDFs for signature with the Simple Signing API, follow them, and download the signed result.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["simple signing", "e-signature", "esignature", "electronic signature", "pdf", "8879", "8453"],
+    "homepage": "https://simplesigning.com",
+    "support": {
+        "docs": "https://simplesigning.com/developers"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^12.5"
+    },
+    "autoload": {
+        "psr-4": { "SimpleSigning\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "SimpleSigning\\Tests\\": "tests/" }
+    },
+    "scripts": {
+        "test": "phpunit --exclude-group live",
+        "test-live": "phpunit --group live"
+    },
+    "config": { "sort-packages": true }
+}
