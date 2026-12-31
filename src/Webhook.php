@@ -31,7 +31,8 @@ final class Webhook
     public static function event(#[\SensitiveParameter] string $payload, ?string $header, #[\SensitiveParameter] string|array $secret, int $tolerance = self::TOLERANCE, ?int $now = null): Event
     {
         $secrets = (array) $secret;
-        if ($secrets === [] || in_array('', $secrets, true)) {
+        // `getenv()` gives false for a setting that was taken away.
+        if ($secrets === [] || array_filter($secrets, fn (mixed $one) => ! is_string($one) || $one === '') !== []) {
             // Anyone can sign with a blank secret.
             throw new InvalidArgumentException('The webhook secret is blank.');
         }

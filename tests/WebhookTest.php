@@ -87,7 +87,7 @@ final class WebhookTest extends TestCase
     /** @return array<string, array{string|list<string>}> */
     public static function blankSecrets(): array
     {
-        return ['blank' => [''], 'one of two' => [[self::SECRET, '']], 'none' => [[]]];
+        return ['blank' => [''], 'one of two' => [[self::SECRET, '']], 'a setting that is gone' => [[self::SECRET, getenv('SIMPLE_SIGNING_NO_SUCH_SETTING')]], 'none' => [[]]];
     }
 
     public function test_a_test_event_has_no_request(): void
