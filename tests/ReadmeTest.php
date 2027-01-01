@@ -73,7 +73,8 @@ final class ReadmeTest extends ClientTestCase
         ];
 
         return [
-            'send' => ['send', [[201, Answers::document()], [201, Answers::sent()]], ['POST /v1/documents', 'POST /v1/requests']],
+            'send' => ['send', [[201, Answers::sent()]], ['POST /v1/requests']],
+            'document' => ['document', [[201, Answers::document()], [201, Answers::sent()]], ['POST /v1/documents', 'POST /v1/requests']],
             'link' => ['link', [[200, Answers::request()], [200, ['recipient' => Answers::RECIPIENT, 'signing_url' => 'https://sign.example.test/s/two', 'request' => Answers::request()]]], ["GET {$request}", "POST {$recipient}/signing-url"]],
             'files' => ['files', [[200, ['files_url' => 'https://sign.example.test/s/files/one']]], ['GET /v1/signing-page']],
             'endpoint' => ['endpoint', [[201, $endpoint]], ['POST /v1/webhook-endpoints']],

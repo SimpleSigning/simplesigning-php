@@ -4,7 +4,7 @@
 people you name sign it on a page of their own, by email or inside your site, and you get back the signed PDF, sealed
 against changes, with a certificate that says who signed and when.
 
-This is its official PHP package: upload a PDF, say who signs where, follow it, and download the result, in a few lines.
+This is its official PHP package: send a template or a PDF of your own, follow it, and download the result, in a few lines.
 It works in any PHP project, with or without a framework. It needs PHP 8.3 or later with the curl extension, and brings no
 other packages.
 
@@ -14,8 +14,11 @@ other packages.
 ## Install
 
 ```bash
+composer config repositories.simplesigning vcs https://github.com/SimpleSigning/simplesigning-php
 composer require simplesigning/simplesigning-php
 ```
+
+The first line tells Composer where the package is, since it isn't on Packagist yet.
 
 You need an API key. The guide says [how to get one](https://simplesigning.com/developers). Start with a sandbox key,
 `ssk_sandbox_…`: it signs nothing for real, and its PDFs are marked as tests. Keep the key on your server, never in a web
@@ -23,10 +26,48 @@ page or in your code.
 
 ## Send your first request
 
+Make a template on the site first: upload your PDF, place the boxes on it, and publish it. "Use in your code" there lists
+the template's key and the key of every box. Your program then sends only who signs and what goes in the boxes:
+
 <!-- example: send -->
 ```php
 $client = new SimpleSigning\Client(getenv('SIMPLE_SIGNING_API_KEY'));
 
+$sent = $client->requests->send([
+    'template' => 'consulting-agreement',
+    'external_id' => 'engagement-1187',
+    'recipients' => [
+        ['role' => 'client', 'name' => 'Dana Whitfield', 'email' => 'dana@example.org'],
+    ],
+    'values' => [
+        'company' => 'Whitfield Bakery',
+        'fee' => '2500',
+    ],
+], idempotencyKey: 'engagement-1187');
+
+$signingUrl = $sent->recipient('client')->signingUrl;
+```
+
+Send the person to `$signingUrl`, or [show it in your own page](https://simplesigning.com/developers). Anyone who has the
+link can sign as them, so don't store it or log it. To have Simple Signing mail everyone their link instead, add
+`'delivery' => 'email'`.
+
+**The idempotency key** is an id of your own for this sending. The same call again with the same key never sends twice,
+even after a crash. It answers with the request, and `$sent->replayed` says so. The body has to be the same to the byte,
+so if yours can change between two tries, build its JSON once, store it, and give `send()` that string.
+
+Each time, it also answers with new signing links, and **the links from before end at once**, even for somebody who is
+signing right then. So repeat it to finish a sending that was interrupted, never to show the page again: that's
+[below](#a-new-signing-link).
+
+**Read `$sent->unknownFields`.** It lists the ids in your `values` that no box has: a misspelled one prints nothing.
+
+## Send a PDF without a template
+
+For a document you send only once, place the boxes in your code:
+
+<!-- example: document -->
+```php
 $document = $client->documents->upload('agreement.pdf');
 
 $sent = $client->requests->send([
@@ -47,27 +88,10 @@ $sent = $client->requests->send([
         ],
     ],
 ], idempotencyKey: 'engagement-1187');
-
-$signingUrl = $sent->recipient('client')->signingUrl;
 ```
 
-Send the person to `$signingUrl`, or [show it in your own page](https://simplesigning.com/developers). Anyone who has the
-link can sign as them, so don't store it or log it. To have Simple Signing mail everyone their link instead, add
-`'delivery' => 'email'`.
-
 `rect` is where the box goes: left, top, width and height in points, 72 to the inch, from the page's top-left corner.
-`page` counts from 0. A document you send again and again is better kept as a template: then send `'template' => 'its-key'`
-with only `recipients` and `values`.
-
-**The idempotency key** is an id of your own for this sending. The same call again with the same key never sends twice,
-even after a crash. It answers with the request, and `$sent->replayed` says so. The body has to be the same to the byte,
-so if yours can change between two tries, build its JSON once, store it, and give `send()` that string.
-
-Each time, it also answers with new signing links, and **the links from before end at once**, even for somebody who is
-signing right then. So repeat it to finish a sending that was interrupted, never to show the page again: that's
-[below](#a-new-signing-link).
-
-**Read `$sent->unknownFields`.** It lists the ids in your `values` that no box has: a misspelled one prints nothing.
+`page` counts from 0.
 
 ## A new signing link
 
