@@ -7,12 +7,16 @@ namespace SimpleSigning\Tests;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use SimpleSigning\Client;
 use SimpleSigning\Exception\ConflictException;
 use SimpleSigning\Exception\ConnectionException;
 use SimpleSigning\Exception\NotFoundException;
 use SimpleSigning\Exception\ServerException;
 use SimpleSigning\Exception\UnexpectedAnswerException;
 use SimpleSigning\FileKind;
+use SimpleSigning\Http\Request;
+use SimpleSigning\Http\Response;
+use SimpleSigning\Http\Transport;
 use SimpleSigning\Tests\Support\Answers;
 
 final class RequestsTest extends ClientTestCase
@@ -139,9 +143,30 @@ final class RequestsTest extends ClientTestCase
 
     public function test_it_gets_a_new_signing_link(): void
     {
-        $this->api->answers(200, ['recipient' => Answers::RECIPIENT, 'signing_url' => 'https://sign.example.test/s/two']);
+        $this->api->answers(200, ['recipient' => Answers::RECIPIENT, 'signing_url' => 'https://sign.example.test/s/two', 'request' => Answers::request()]);
 
         $this->assertSame('https://sign.example.test/s/two', $this->client->requests->newSigningUrl(Answers::REQUEST, Answers::RECIPIENT));
+    }
+
+    public function test_it_asks_where_the_signing_pages_files_are(): void
+    {
+        $this->api->answers(200, ['files_url' => 'https://sign.example.test/s/files/one']);
+
+        $this->assertSame('https://sign.example.test/s/files/one', $this->client->signingPageFiles());
+    }
+
+    public function test_an_answer_without_that_address_is_not_taken_for_one(): void
+    {
+        $blank = new class implements Transport
+        {
+            public function send(Request $request): Response
+            {
+                return new Response(200, [], '{"files_url":""}');
+            }
+        };
+
+        $this->expectException(UnexpectedAnswerException::class);
+        (new Client(self::KEY, transport: $blank))->signingPageFiles();
     }
 
     public function test_it_voids_and_extends(): void

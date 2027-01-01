@@ -50,6 +50,7 @@ final class ReadmeTest extends ClientTestCase
         match ($name) {
             'send' => $this->assertSame('https://sign.example.test/s/one', $variables['signingUrl']),
             'link' => $this->assertSame('https://sign.example.test/s/two', $variables['signingUrl']),
+            'files' => $this->assertSame('https://sign.example.test/s/files/one', $variables['filesUrl']),
             'endpoint' => $this->assertSame('whsec_made_up', $variables['secret']),
             'events' => $this->assertSame(9, $variables['lastSequence']),
             'download' => $this->assertSame(['form.pdf', 'signed.pdf'], array_values($files)),
@@ -73,7 +74,8 @@ final class ReadmeTest extends ClientTestCase
 
         return [
             'send' => ['send', [[201, Answers::document()], [201, Answers::sent()]], ['POST /v1/documents', 'POST /v1/requests']],
-            'link' => ['link', [[200, Answers::request()], [200, ['recipient' => Answers::RECIPIENT, 'signing_url' => 'https://sign.example.test/s/two']]], ["GET {$request}", "POST {$recipient}/signing-url"]],
+            'link' => ['link', [[200, Answers::request()], [200, ['recipient' => Answers::RECIPIENT, 'signing_url' => 'https://sign.example.test/s/two', 'request' => Answers::request()]]], ["GET {$request}", "POST {$recipient}/signing-url"]],
+            'files' => ['files', [[200, ['files_url' => 'https://sign.example.test/s/files/one']]], ['GET /v1/signing-page']],
             'endpoint' => ['endpoint', [[201, $endpoint]], ['POST /v1/webhook-endpoints']],
             'events' => ['events', [[200, $page]], ['GET /v1/events'], "engagement-1187 is signed\n"],
             'download' => ['download', [[200, '%PDF', $file], [200, '%PDF', $file]], ["GET {$request}/files/signed", "GET {$request}/files/document"]],

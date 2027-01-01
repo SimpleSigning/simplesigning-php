@@ -106,6 +106,20 @@ final class Client
     }
 
     /**
+     * The address of an empty page that has a browser fetch the signing page's files early. Open it in a hidden frame
+     * while the person is still on your own page, and the signing page opens faster. It is the same for everybody in the
+     * key's environment: keep it for a day instead of asking each time.
+     */
+    public function signingPageFiles(): string
+    {
+        $answer = $this->call('GET', '/v1/signing-page');
+
+        return is_string($answer['files_url'] ?? null) && $answer['files_url'] !== ''
+            ? $answer['files_url']
+            : throw new UnexpectedAnswerException("Simple Signing's answer has no address of the signing page's files");
+    }
+
+    /**
      * @internal
      *
      * @param  array<string, scalar|null>  $query

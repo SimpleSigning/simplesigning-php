@@ -82,6 +82,17 @@ if ($request->recipient('client')->canSign()) {
 }
 ```
 
+## Open the signing page faster
+
+When you show the signing page in a frame on your site, the browser can fetch its files before the person gets there.
+Put this address in a hidden frame on the page before. It holds nothing about a request or a person, and it's the same for
+everybody, so keep it for a day:
+
+<!-- example: files -->
+```php
+$filesUrl = $client->signingPageFiles();
+```
+
 ## Hear when it's signed
 
 A signed PDF is ready some seconds after the last signature. Two ways tell you so, and both give the same events.

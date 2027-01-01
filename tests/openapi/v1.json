@@ -3,7 +3,7 @@
   "info": {
     "title": "Simple Signing API",
     "version": "1",
-    "description": "Send PDFs for signature, follow them through webhooks or the event feed, and download the sealed result. docs/API.md is the guide: a quickstart, the conventions every call shares, and how to verify a webhook. This file is checked against the API’s routes by a test (OpenApiTest), so a route can’t be added without it.",
+    "description": "Send PDFs for signature, follow them through webhooks or the event feed, and download the sealed result. The guide, https://api.simplesigning.com/v1/guide.md, has a quickstart, the conventions every call shares and how to verify a webhook. This description is written from the API’s own code.",
     "x-rate-limits": {
       "per_key_per_minute": 600,
       "per_account_per_minute": 1200,
@@ -149,6 +149,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -225,6 +228,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -273,6 +279,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -330,6 +339,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -413,6 +425,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -495,6 +510,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -562,6 +580,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -630,6 +651,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -706,6 +730,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -714,7 +741,7 @@
       "post": {
         "operationId": "newSigningUrl",
         "summary": "Get a fresh signing URL",
-        "description": "A new signing URL for a recipient still to sign, on either delivery. The one before stops working at once, and the certificate of completion lists the new one as given to you. 409 `not_open` once they can’t sign: they have signed (the recipient’s `status` is `signed`), or the request has ended (its own `status` says how).",
+        "description": "A new signing URL for a recipient still to sign, on either delivery. The one before stops working at once, and the certificate of completion lists the new one as given to you. 409 `not_open` once they can’t sign: they have signed (the recipient’s `status` is `signed`), or the request has ended (its own `status` says how). `request` is the request as it stands, so a page that shows who has signed needs no second call.",
         "tags": [
           "Requests"
         ],
@@ -742,7 +769,8 @@
                   "type": "object",
                   "required": [
                     "recipient",
-                    "signing_url"
+                    "signing_url",
+                    "request"
                   ],
                   "properties": {
                     "recipient": {
@@ -751,6 +779,9 @@
                     "signing_url": {
                       "type": "string",
                       "format": "uri"
+                    },
+                    "request": {
+                      "$ref": "#/components/schemas/Request"
                     }
                   }
                 }
@@ -771,6 +802,60 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          }
+        }
+      }
+    },
+    "/v1/signing-page": {
+      "get": {
+        "operationId": "getSigningPage",
+        "summary": "Open the signing page faster",
+        "description": "For a site that shows the signing page in a frame. `files_url` is an empty page: open it in a hidden frame while the person is still on your own page, and their browser fetches the signing page’s files ahead, so the signing page itself opens faster. It holds nothing about a request or a person, nothing can be signed there, and it’s the same for everybody in this environment, so keep it for a day.",
+        "tags": [
+          "Requests"
+        ],
+        "security": [
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where the empty page is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "files_url"
+                  ],
+                  "properties": {
+                    "files_url": {
+                      "type": "string",
+                      "format": "uri",
+                      "description": "The empty page’s address. Only the sites that may show your signing page can show it in a frame."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/MissingScope"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -936,6 +1021,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -1019,6 +1107,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -1085,6 +1176,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -1154,6 +1248,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -1214,6 +1311,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "description": "`export_busy`: another export of the account, in whichever environment, is running, and they run one at a time. Wait the seconds `Retry-After` gives.",
@@ -1293,6 +1393,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "description": "`export_busy`: another export of the account, in whichever environment, is running, and they run one at a time. Wait the seconds `Retry-After` gives.",
             "content": {
@@ -1359,6 +1462,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -1432,6 +1538,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "description": "`webhook_busy`: another webhook endpoint of the account, in whichever environment, is being added or tested, and that goes one at a time. Wait the seconds `Retry-After` gives.",
             "content": {
@@ -1488,6 +1597,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -1559,6 +1671,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -1628,6 +1743,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -1684,6 +1802,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -1730,6 +1851,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "description": "`webhook_busy`: another webhook endpoint of the account, in whichever environment, is being added or tested, and that goes one at a time. Wait the seconds `Retry-After` gives.",
@@ -1797,6 +1921,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -1905,6 +2032,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -1953,6 +2083,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/FirstRead"
@@ -2011,6 +2144,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -2079,6 +2215,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/FirstRead"
           }
@@ -2142,6 +2281,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -2221,6 +2363,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2267,6 +2412,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -2326,6 +2474,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2372,6 +2523,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2418,6 +2572,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2521,6 +2678,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2596,6 +2756,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2668,6 +2831,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2733,6 +2899,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2798,6 +2967,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -2866,6 +3038,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -2933,6 +3108,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -3019,6 +3197,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -3090,6 +3271,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -3144,6 +3328,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -3220,6 +3407,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       },
@@ -3285,6 +3475,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -3369,6 +3562,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -3465,6 +3661,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -3553,6 +3752,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -3611,6 +3813,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -3691,6 +3896,9 @@
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
           },
+          "500": {
+            "$ref": "#/components/responses/Failed"
+          },
           "503": {
             "$ref": "#/components/responses/Unavailable"
           }
@@ -3752,6 +3960,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           },
           "503": {
             "$ref": "#/components/responses/Unavailable"
@@ -3826,6 +4037,9 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/Failed"
           }
         }
       }
@@ -4203,6 +4417,16 @@
               "type": "integer"
             },
             "description": "The Unix time at which calls go on. Only when it’s the calls that were too many, not pages, uploads, previews or mail."
+          }
+        }
+      },
+      "Failed": {
+        "description": "Something went wrong on our side, not with your call. There is no `code`. Try again in a few minutes: a send is safe to repeat under the same `Idempotency-Key`; for another call that changes something, read it first to see whether it was done.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       },
@@ -4947,6 +5171,13 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "unknown_settings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every setting of this version that the template format doesn’t have, by its path (`fields.3.aling`): a misspelled one, most likely. It is kept as it was sent and does nothing. Empty means that every setting is one we read."
           },
           "comb_changes": {
             "type": "array",
@@ -6323,7 +6554,7 @@
             "description": "Its value is a secret, as a `pin`'s is: reading a request shows `{\"masked\": true}` for it, and an answer that refuses it says what's wrong without it."
           },
           "starts_as": {
-            "description": "The default the box opens on, which whoever fills it keeps or changes: on a text box, checkbox, radio group or dropdown. On a signer's box, never with `prefill` or `read_only`. A box the sender fills, its own or a stamped role's, is sent with it when `values` leaves the box out, and blank when `values` sends it empty. It must be an answer the box would take: one of the options' values, true (a checkbox's false is refused), or text within the box's length, pattern, characters and format."
+            "description": "The default the box opens on, which whoever fills it keeps or changes: on a text box, date, checkbox, radio group or dropdown, and on a name or email box the sender fills (a signer's opens on what the request calls them). On a signer's box, never with `prefill` or `read_only`. A box the sender fills, its own or a stamped role's, is sent with it when `values` leaves the box out, and blank when `values` sends it empty. It must be an answer the box would take: one of the options' values, true (a checkbox's false is refused), a day as YYYY-MM-DD, an email address, or text within the box's length, pattern, characters and format."
           },
           "acroform": {
             "type": "string",
@@ -6515,8 +6746,18 @@
             "type": "string",
             "enum": [
               "sans",
-              "mono"
-            ]
+              "mono",
+              "serif",
+              "carlito",
+              "gelasio"
+            ],
+            "description": "The typeface. Sans is as wide as Arial, mono as Courier New, serif as Times New Roman, carlito as Calibri and gelasio as Georgia. Unset: the template’s own, or sans."
+          },
+          "bold": {
+            "type": "boolean"
+          },
+          "italic": {
+            "type": "boolean"
           },
           "size": {
             "oneOf": [
@@ -6545,6 +6786,12 @@
               "center",
               "right"
             ]
+          },
+          "letter_spacing": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 20,
+            "description": "Points added between one letter and the next; below zero draws them closer. Not with `comb` or `char_positions`, nor on a form field the PDF divides into cells."
           },
           "lines": {
             "type": "integer",
